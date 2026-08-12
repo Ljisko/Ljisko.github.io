@@ -1,0 +1,914 @@
+<!doctype html>
+<html lang="bs" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f4f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101214" media="(prefers-color-scheme: dark)">
+<title>Veselja — Kalendar sela</title>
+<meta name="description" content="Kalendar veselja, vremenska prognoza i informacije o selu.">
+<style>
+/* ═══════════════════════════════════════════════════════════
+   TOKENS
+   Sizes are in rem so the whole layout grows with the text-size
+   control (Dynamic Type). No fixed px in spacing.
+   ═══════════════════════════════════════════════════════════ */
+:root{
+  --fs:17;
+  --bg:#f6f4f1;            /* warm paper, not cold grey */
+  --surface:#ffffff;
+  --surface-2:#f2efeb;
+  --ink:#191b1d;
+  --ink-2:#5d646c;
+  --ink-3:#8f959c;
+  --hairline:rgba(0,0,0,.08);
+  --glass:rgba(246,244,241,.72);
+  --glass-edge:rgba(255,255,255,.55);
+  --accent:#1b7a4b;
+  --accent-soft:rgba(27,122,75,.11);
+  --sunet:#2563d8;  --sunet-bg:rgba(37,99,216,.11);
+  --svadba:#1b7a4b; --svadba-bg:rgba(27,122,75,.12);
+  --kna:#b0561c;    --kna-bg:rgba(176,86,28,.12);
+  --muzika:#7048c4; --muzika-bg:rgba(112,72,196,.12);
+  --banket:#0d7490; --banket-bg:rgba(13,116,144,.12);
+  --neutral:#5d646c;--neutral-bg:rgba(93,100,108,.10);
+  --lift:0 1px 2px rgba(20,20,25,.05), 0 10px 28px -14px rgba(20,20,25,.22);
+  --r-xl:1.35rem; --r-lg:1.1rem;
+  /* materials — cards are the lighter layer, chrome is the heavier one */
+  --card-bg:rgba(255,255,255,.68);
+  --card-edge:rgba(255,255,255,.75);
+  --scrim:rgba(246,244,241,.30);
+  --bg-blur:4px; --bg-dim:1;
+}
+html[data-theme="dark"]{
+  --bg:#101214; --surface:#1a1e21; --surface-2:#23282c;
+  --ink:#f0f2f3; --ink-2:#a6adb4; --ink-3:#787f86;
+  --hairline:rgba(255,255,255,.10);
+  --glass:rgba(16,18,20,.72); --glass-edge:rgba(255,255,255,.10);
+  --accent:#4fce93; --accent-soft:rgba(79,206,147,.15);
+  --sunet:#7aa9ff;  --sunet-bg:rgba(122,169,255,.14);
+  --svadba:#4fce93; --svadba-bg:rgba(79,206,147,.14);
+  --kna:#e8a468;    --kna-bg:rgba(232,164,104,.14);
+  --muzika:#b9a2f5; --muzika-bg:rgba(185,162,245,.15);
+  --banket:#63c9de; --banket-bg:rgba(99,201,222,.15);
+  --neutral:#a6adb4;--neutral-bg:rgba(166,173,180,.12);
+  --lift:0 1px 2px rgba(0,0,0,.5), 0 10px 28px -14px rgba(0,0,0,.8);
+  --card-bg:rgba(26,30,33,.62);
+  --card-edge:rgba(255,255,255,.09);
+  --scrim:rgba(16,18,20,.42);
+  --bg-dim:.8;
+}
+@media (prefers-color-scheme:dark){
+  html[data-theme="auto"]{
+    --bg:#101214; --surface:#1a1e21; --surface-2:#23282c;
+    --ink:#f0f2f3; --ink-2:#a6adb4; --ink-3:#787f86;
+    --hairline:rgba(255,255,255,.10);
+    --glass:rgba(16,18,20,.72); --glass-edge:rgba(255,255,255,.10);
+    --accent:#4fce93; --accent-soft:rgba(79,206,147,.15);
+    --sunet:#7aa9ff;  --sunet-bg:rgba(122,169,255,.14);
+    --svadba:#4fce93; --svadba-bg:rgba(79,206,147,.14);
+    --kna:#e8a468;    --kna-bg:rgba(232,164,104,.14);
+    --muzika:#b9a2f5; --muzika-bg:rgba(185,162,245,.15);
+    --banket:#63c9de; --banket-bg:rgba(99,201,222,.15);
+    --neutral:#a6adb4;--neutral-bg:rgba(166,173,180,.12);
+    --lift:0 1px 2px rgba(0,0,0,.5), 0 10px 28px -14px rgba(0,0,0,.8);
+    --card-bg:rgba(26,30,33,.62);
+    --card-edge:rgba(255,255,255,.09);
+    --scrim:rgba(16,18,20,.42);
+    --bg-dim:.8;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   BACKDROP — the village, thrown far out of focus.
+   It has to read as a soft field of colour, never as detail,
+   or the frosted cards on top of it stop being legible.
+   ═══════════════════════════════════════════════════════════ */
+.backdrop{position:absolute;top:0;left:0;right:0;height:clamp(15rem,42vh,26rem);z-index:-2;overflow:hidden;pointer-events:none}
+.backdrop-img{
+  position:absolute;inset:-4% -4% 0;             /* overscan hides the softened edge */
+  background:var(--village-photo,none) center 42%/cover no-repeat;
+  filter:blur(var(--bg-blur)) saturate(1.08) brightness(var(--bg-dim));
+  transform:scale(1.03);
+}
+/* fallback when no photo is set: an out-of-focus landscape, painted in CSS */
+.backdrop-img.painted{
+  background:
+    radial-gradient(70% 55% at 18% 12%, rgba(120,180,225,.55), transparent 70%),
+    radial-gradient(60% 45% at 82% 8%,  rgba(238,206,160,.55), transparent 70%),
+    radial-gradient(85% 60% at 30% 95%, rgba(64,124,86,.60),   transparent 72%),
+    radial-gradient(75% 55% at 88% 88%, rgba(120,146,92,.55),  transparent 70%),
+    linear-gradient(180deg, rgba(186,214,236,.85), rgba(232,224,206,.7) 48%, rgba(96,132,88,.75));
+  filter:blur(40px) brightness(var(--bg-dim));
+}
+/* a light veil under the header keeps the title legible, then the photo
+   dissolves into the page colour rather than stopping at a hard line */
+.backdrop-scrim{position:absolute;inset:0;background:
+  linear-gradient(180deg, var(--scrim) 0, transparent 34%),
+  linear-gradient(180deg, transparent 34%, var(--bg) 97%)}
+
+/* ═══════════════════════════════════════════════════════════
+   MATERIALS
+   Cards are the light layer; the chrome above them is heavier,
+   so the two never read as the same sheet of glass.
+   ═══════════════════════════════════════════════════════════ */
+@supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){
+  /* one glass layer: the cards. Controls sitting *on* glass stay solid —
+     stacking a light translucent surface on another destroys legibility. */
+  .panel,.card{
+    -webkit-backdrop-filter:blur(20px) saturate(180%);
+    backdrop-filter:blur(20px) saturate(180%);
+    border-top:1px solid var(--card-edge);      /* light catching the top edge */
+  }
+  .chrome,.tabbar{                              /* bigger surface reads as thicker */
+    -webkit-backdrop-filter:blur(34px) saturate(190%);
+    backdrop-filter:blur(34px) saturate(190%);
+  }
+  /* vibrancy: secondary text over glass needs a little more weight than over paper */
+  .t-meta,.day-h span,.count,.wx-day{font-weight:520}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .backdrop-img{display:none}
+  :root,html[data-theme]{--card-bg:var(--surface)}
+}
+/* the three accessibility signals, honoured independently */
+@media (prefers-reduced-transparency:reduce){
+  .chrome,.tabbar,.panel,.card,.pill,.sizer,.search,select.filter,.seg{
+    backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  .chrome,.tabbar{background:var(--bg)!important}
+  .panel,.card,.pill,.sizer,.search,select.filter{background:var(--surface)!important}
+  .seg{background:var(--surface-2)!important}
+  .backdrop-img{display:none}
+}
+@media (prefers-contrast:more){
+  :root{--hairline:rgba(0,0,0,.35);--ink-2:#3a4046;--ink-3:#474e55}
+  html[data-theme="dark"]{--hairline:rgba(255,255,255,.42);--ink-2:#d2d8dd;--ink-3:#bcc3c9}
+  .panel,.card{border:1px solid var(--hairline);background:var(--surface)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  .backdrop-img{display:none}
+}
+
+/* ═══════════════════════════════════════════════════════════
+   BASE + TYPE (tracking is size-specific, never one value)
+   ═══════════════════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box}
+html{font-size:calc(var(--fs) * 1px);-webkit-text-size-adjust:100%;background:var(--bg)}
+body{
+  margin:0;background:transparent;color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:1rem;line-height:1.47;letter-spacing:0;
+  -webkit-font-smoothing:antialiased;overflow-wrap:break-word;position:relative;
+  padding-bottom:5rem;
+}
+h1,h2,h3{margin:0;font-weight:640}
+p{margin:0 0 .6em}p:last-child{margin:0}
+button,input,select{font:inherit;color:inherit;margin:0}
+button{touch-action:manipulation}
+:focus-visible{outline:.16rem solid var(--accent);outline-offset:.14rem;border-radius:.5rem}
+.t-display{font-size:1.95rem;line-height:1.08;letter-spacing:-.028em;font-weight:680}
+.t-name{font-size:1.06rem;line-height:1.28;letter-spacing:-.012em;font-weight:600}
+.t-meta{font-size:.88rem;line-height:1.4;color:var(--ink-2)}
+.t-label{font-size:.735rem;line-height:1.3;letter-spacing:.075em;text-transform:uppercase;font-weight:660;color:var(--ink-3)}
+.shell{max-width:47rem;margin:0 auto;padding:0 clamp(.9rem,3.5vw,1.5rem)}
+
+/* ═══════════════════════════════════════════════════════════
+   CHROME — translucent, content scrolls underneath.
+   No hard divider: a soft edge fade appears only once scrolled.
+   ═══════════════════════════════════════════════════════════ */
+.chrome{position:sticky;top:0;z-index:30;background:var(--glass);
+  -webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px)}
+.chrome::after{content:"";position:absolute;left:0;right:0;top:100%;height:1.4rem;pointer-events:none;
+  background:linear-gradient(var(--glass),transparent);opacity:0;transition:opacity .25s ease}
+.chrome.scrolled::after{opacity:1}
+.chrome .shell{display:flex;align-items:center;gap:.45rem;min-height:3.4rem;padding-top:.4rem;padding-bottom:.4rem}
+.brand{margin-right:auto;min-width:0;display:flex;flex-direction:column}
+.brand b{font-size:1.15rem;font-weight:660;letter-spacing:-.022em}
+.brand span{font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+
+.pill{-webkit-appearance:none;appearance:none;background:var(--surface);border:1px solid var(--hairline);
+  border-radius:999px;min-height:2.5rem;padding:0 .8rem;font-size:.86rem;font-weight:580;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+  transition:transform .1s ease-out,background-color .15s ease}
+.pill:hover{background:var(--surface-2)}
+.pill:active{transform:scale(.93)}          /* feedback on press, not on release */
+.pill.icon{width:2.5rem;padding:0;font-size:1rem}
+select.pill{padding-right:1.6rem;background-image:linear-gradient(45deg,transparent 50%,var(--ink-2) 50%),linear-gradient(135deg,var(--ink-2) 50%,transparent 50%);background-position:calc(100% - .9rem) 50%,calc(100% - .62rem) 50%;background-size:.3rem .3rem;background-repeat:no-repeat}
+.sizer{display:inline-flex;background:var(--surface);border:1px solid var(--hairline);border-radius:999px;padding:.15rem}
+.sizer button{background:none;border:0;border-radius:999px;width:2.2rem;height:2.2rem;cursor:pointer;color:var(--ink-2);font-weight:640;transition:transform .1s ease-out,background-color .15s}
+.sizer button:hover{background:var(--surface-2);color:var(--ink)}
+.sizer button:active{transform:scale(.9)}
+
+/* ═══════════════════════════════════════════════════════════
+   SEGMENTED CONTROL — the thumb is spring-driven, not a transition
+   ═══════════════════════════════════════════════════════════ */
+.seg{position:relative;display:flex;gap:.25rem;background:var(--surface-2);border:1px solid var(--hairline);padding:.25rem;border-radius:.85rem}
+.seg .thumb{position:absolute;top:.25rem;bottom:.25rem;left:0;width:0;border-radius:.62rem;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.13);will-change:transform,width;pointer-events:none}
+html[data-theme="dark"] .seg .thumb{box-shadow:0 1px 3px rgba(0,0,0,.55)}
+.seg button{position:relative;z-index:1;flex:1;background:none;border:0;padding:.5rem .3rem;border-radius:.62rem;
+  font-size:.92rem;font-weight:580;color:var(--ink-2);cursor:pointer;min-height:2.6rem;
+  transition:color .18s ease,transform .1s ease-out;white-space:nowrap}
+.seg button[aria-selected="true"],.seg button[aria-pressed="true"]{color:var(--ink)}
+.seg button:active{transform:scale(.97)}
+.tabs-top{display:none;margin:.9rem 0 0;max-width:22rem}
+
+/* ═══════════════════════════════════════════════════════════
+   WEATHER — swipeable, 1:1 tracking, rubber-band, momentum
+   ═══════════════════════════════════════════════════════════ */
+.panel{background:var(--card-bg);border-radius:var(--r-xl);box-shadow:var(--lift);overflow:hidden}
+.wx{margin-top:.9rem;padding:.95rem 0 .9rem;touch-action:pan-y}
+.wx-head{display:flex;align-items:center;gap:.6rem;padding:0 1.1rem .7rem}
+.wx-head h2{flex:1}
+.dots{display:flex;gap:.34rem;padding:.4rem;margin:-.4rem;cursor:pointer}
+.dot{width:.42rem;height:.42rem;border-radius:50%;background:var(--hairline);transition:background-color .2s,transform .2s}
+.dot.on{background:var(--accent);transform:scale(1.2)}
+.wx-view{overflow:hidden}
+.wx-track{display:flex;will-change:transform;cursor:grab}
+.wx-track:active{cursor:grabbing}
+.wx-slide{flex:0 0 100%;padding:0 1.1rem;-webkit-user-select:none;user-select:none}
+.wx-city{font-weight:620;letter-spacing:-.012em}
+.wx-now{display:flex;align-items:center;gap:.85rem;min-height:3.7rem}
+.wx-glyph{font-size:2.5rem;line-height:1}
+.wx-temp{font-size:2.2rem;font-weight:640;letter-spacing:-.032em;line-height:1.05}
+.wx-days{display:flex;gap:.4rem;margin-top:.8rem;border-top:1px solid var(--hairline);padding-top:.7rem}
+.wx-day{flex:1;text-align:center;font-size:.8rem;color:var(--ink-3)}
+.wx-day i{display:block;font-style:normal;font-size:1.3rem;margin:.15rem 0}
+.wx-day b{color:var(--ink);font-weight:620}
+
+/* ═══════════════════════════════════════════════════════════
+   FILTERS + LIST
+   ═══════════════════════════════════════════════════════════ */
+.filters{padding-top:.9rem}
+.row{display:flex;gap:.5rem;margin-top:.5rem}
+.search{flex:1;min-width:0;background:var(--surface);border:1px solid var(--hairline);border-radius:.85rem;padding:.65rem .95rem;min-height:2.9rem;-webkit-appearance:none}
+.search::placeholder{color:var(--ink-3)}
+select.filter{background:var(--surface);border:1px solid var(--hairline);border-radius:.85rem;padding:.65rem 2rem .65rem .95rem;min-height:2.9rem;-webkit-appearance:none;appearance:none;cursor:pointer;max-width:11rem;
+ background-image:linear-gradient(45deg,transparent 50%,var(--ink-2) 50%),linear-gradient(135deg,var(--ink-2) 50%,transparent 50%);background-position:calc(100% - 1.05rem) 50%,calc(100% - .77rem) 50%;background-size:.3rem .3rem;background-repeat:no-repeat}
+.count{font-size:.85rem;color:var(--ink-3);padding:.75rem .2rem 0}
+.day{margin-top:1.15rem}
+.day-h{display:flex;align-items:baseline;gap:.5rem;padding:0 .25rem .5rem}
+.day-h b{font-size:1.02rem;font-weight:640;letter-spacing:-.016em}
+.day-h span{font-size:.85rem;color:var(--ink-3)}
+.day-h em{margin-left:auto;font-style:normal;font-size:.72rem;font-weight:680;letter-spacing:.05em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);padding:.2rem .55rem;border-radius:999px}
+.grid{display:grid;gap:.6rem}
+.card{background:var(--card-bg);border-radius:var(--r-lg);box-shadow:var(--lift);padding:.9rem 1rem;display:flex;flex-direction:column}
+.card.past{opacity:.58}
+.tags{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.6rem}
+.tag{font-size:.8rem;font-weight:580;padding:.22rem .6rem;border-radius:999px;background:var(--neutral-bg);color:var(--neutral);white-space:nowrap}
+.tag.sunet{background:var(--sunet-bg);color:var(--sunet)}
+.tag.svadba{background:var(--svadba-bg);color:var(--svadba)}
+.tag.kna{background:var(--kna-bg);color:var(--kna)}
+.tag.muzika{background:var(--muzika-bg);color:var(--muzika)}
+.tag.banket,.tag.rucak{background:var(--banket-bg);color:var(--banket)}
+.foot-row{display:flex;align-items:center;gap:.55rem;margin-top:auto;padding-top:.65rem}
+.thread{display:flex;align-items:center;gap:.45rem;font-size:.8rem;color:var(--ink-3)}
+.pips{display:flex;gap:.22rem}
+.pip{width:.42rem;height:.42rem;border-radius:50%;background:var(--hairline)}
+.pip.on{background:var(--accent)}
+.ics{margin-left:auto;background:none;border:0;color:var(--accent);font-size:.86rem;font-weight:620;cursor:pointer;padding:.35rem .5rem;margin-right:-.5rem;border-radius:.55rem;transition:transform .1s ease-out,background-color .15s}
+.ics:hover{background:var(--accent-soft)}
+.ics:active{transform:scale(.94)}
+.empty{padding:2.2rem 1.2rem;text-align:center;color:var(--ink-2);margin-top:1rem}
+.empty b{display:block;font-size:1.05rem;color:var(--ink);margin-bottom:.25rem}
+
+.hero{padding:1.6rem 1.3rem;margin-bottom:.7rem;background:radial-gradient(120% 140% at 12% -20%,var(--accent-soft),transparent 62%),var(--card-bg)}
+.hero-photo{height:11rem;margin:-1.6rem -1.3rem 1.1rem;background:var(--village-photo,none) center/cover no-repeat;background-color:var(--surface-2)}
+.sect{padding:1.1rem 1.25rem;margin-bottom:.7rem}
+.sect h2{margin-bottom:.55rem}
+.legend{display:grid;gap:.8rem}
+.legend div{display:flex;gap:.65rem;align-items:flex-start}
+.legend .tag{flex:0 0 auto;margin-top:.12rem}
+.legend p{font-size:.92rem;color:var(--ink-2)}
+.todo{color:var(--ink-3);font-style:italic}
+.pagefoot{color:var(--ink-3);font-size:.8rem;text-align:center;padding:2rem 1rem 1rem;line-height:1.9}
+.pagefoot a{color:var(--ink-3)}
+.view{will-change:transform,opacity}
+.view[hidden]{display:none}
+
+/* ═══════════════════════════════════════════════════════════
+   MOBILE TAB BAR — thumb-reachable, floats over content
+   ═══════════════════════════════════════════════════════════ */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;
+  background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);
+  border-top:1px solid var(--glass-edge);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar button{flex:1;background:none;border:0;padding:.5rem .3rem .55rem;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:.15rem;color:var(--ink-3);
+  font-size:.7rem;font-weight:620;min-height:3.4rem;transition:color .18s ease,transform .1s ease-out}
+.tabbar button svg{width:1.5rem;height:1.5rem;stroke-width:1.7}
+.tabbar button[aria-selected="true"]{color:var(--accent)}
+.tabbar button:active{transform:scale(.92)}
+
+@media (min-width:47rem){
+  body{padding-bottom:0}
+  .tabbar{display:none}
+  .tabs-top{display:block}
+  .grid{grid-template-columns:1fr 1fr}
+  .shell{max-width:53rem}
+}
+@media (min-width:64rem){ .shell{max-width:57rem} }
+</style>
+</head>
+<body>
+
+<div class="backdrop" aria-hidden="true">
+  <div class="backdrop-img painted" id="backdropImg"></div>
+  <div class="backdrop-scrim"></div>
+</div>
+
+<header class="chrome" id="chrome">
+  <div class="shell">
+    <div class="brand"><b id="brandName">Manastirica</b><span id="brandSub">Veselja 2026</span></div>
+    <div class="sizer" role="group" aria-label="Text size">
+      <button type="button" id="fsDown" aria-label="A−" style="font-size:.82rem">A</button>
+      <button type="button" id="fsUp" aria-label="A+" style="font-size:1.08rem">A</button>
+    </div>
+    <button type="button" class="pill icon" id="theme">◐</button>
+    <select class="pill" id="lang" aria-label="Language">
+      <option value="bs">BS</option><option value="de">DE</option>
+      <option value="en">EN</option><option value="fr">FR</option>
+    </select>
+  </div>
+</header>
+
+<div class="shell">
+  <div class="seg tabs-top" role="tablist" id="tabsTop">
+    <div class="thumb"></div>
+    <button type="button" role="tab" data-view="events" aria-selected="true">Veselja</button>
+    <button type="button" role="tab" data-view="village" aria-selected="false">Selo</button>
+  </div>
+
+  <section class="view" id="viewEvents" role="tabpanel">
+    <div class="panel wx" id="wx">
+      <div class="wx-head"><h2 class="t-label" id="wxTitle">Vrijeme</h2><div class="dots" id="wxDots"></div></div>
+      <div class="wx-view" id="wxView"><div class="wx-track" id="wxTrack"></div></div>
+    </div>
+
+    <div class="filters">
+      <div class="seg" role="group" id="segTime"><div class="thumb"></div></div>
+      <div class="row">
+        <input class="search" id="q" type="search" autocomplete="off" placeholder="Traži ime…">
+        <select class="filter" id="type" aria-label="Type"></select>
+      </div>
+    </div>
+    <div class="count" id="count"></div>
+    <div id="list"></div>
+  </section>
+
+  <section class="view" id="viewVillage" role="tabpanel" hidden></section>
+  <div class="pagefoot"><span id="foot"></span><br><span id="attr"></span></div>
+</div>
+
+<nav class="tabbar" role="tablist">
+  <button type="button" role="tab" data-view="events" aria-selected="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+    <span data-l="tabE">Veselja</span></button>
+  <button type="button" role="tab" data-view="village" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V10l8-6 8 6v11"/><path d="M9.5 21v-6h5v6"/></svg>
+    <span data-l="tabV">Selo</span></button>
+</nav>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   1) CONFIG — edit this block
+   ═══════════════════════════════════════════════════════════ */
+const CONFIG = {
+  village: { name:"Manastirica" },
+  season: "2026",
+  // Photo of the village. Put a wide JPG next to this file and name it here.
+  // It runs blurred behind everything and sharp at the top of the Selo page.
+  // Leave as null and a painted out-of-focus landscape is used instead.
+  photo: "village.jpg",   // currently null
+  cities: [                                                       // first entry = the village
+    { key:"village",  label:"Manastirica", lat:42.135, lon:20.805 },
+    { key:"zurich",   label:"Zürich",    lat:47.3769, lon:8.5417 },
+    { key:"paris",    label:"Paris",     lat:48.8566, lon:2.3522 },
+    { key:"brussels", label:"Bruxelles", lat:50.8503, lon:4.3517 }
+  ]
+};
+
+/* ═══════════════════════════════════════════════════════════
+   2) EVENTS — hand-edit this list
+   date : "YYYY-MM-DD"
+   types: sunet | svadba | kna | banket | muzika | ispracaj | rucak | tupani
+   place: porodicna_kuca | dom | prizren | gumence | recane  (or free text)
+   optional: time:"18:00", note:"…"
+   Hosting later? Drop the same array into events.json next to this
+   file — it loads automatically and wins over this list.
+   ═══════════════════════════════════════════════════════════ */
+const EVENTS = [
+ {date:"2026-07-21", name:"Samir (Sait) Terzija",        types:["sunet"],                  place:"porodicna_kuca"},
+ {date:"2026-07-21", name:"Rasmen (Faridin) Kuljići",    types:["muzika"],                 place:"dom"},
+ {date:"2026-07-22", name:"Rasmen (Faridin) Kuljići",    types:["sunet"],                  place:"porodicna_kuca"},
+ {date:"2026-07-22", name:"Adem Banovi",                 types:["svadba","banket"],        place:"prizren"},
+ {date:"2026-07-23", name:"Međair Banovi",               types:["kna","banket"],           place:"recane"},
+ {date:"2026-07-25", name:"Međair Banovi",               types:["kna","ispracaj"],         place:"porodicna_kuca"},
+ {date:"2026-07-24", name:"Salmen (Saljija) Bangoji",    types:["sunet"],                  place:"porodicna_kuca"},
+ {date:"2026-07-25", name:"Galjip Bangoji",              types:["svadba"],                 place:"porodicna_kuca"},
+ {date:"2026-07-27", name:"Ramadan Kuljići",             types:["kna","banket"],           place:"prizren"},
+ {date:"2026-07-27", name:"Besir (Bećir) Kalajdžini",    types:["sunet","banket"],         place:"prizren"},
+ {date:"2026-07-28", name:"Nijazija Kalajdžini",         types:["svadba"],                 place:"porodicna_kuca"},
+ {date:"2026-07-29", name:"Nijazija Kalajdžini",         types:["muzika"],                 place:"dom"},
+ {date:"2026-07-28", name:"Melis (Vazija) Bangoji",      types:["sunet","banket"],         place:"prizren"},
+ {date:"2026-07-30", name:"Amir (Asim) Zejeri",          types:["sunet"],                  place:"porodicna_kuca"},
+ {date:"2026-07-30", name:"Asim Terzini",                types:["kna","muzika"],           place:"gumence"},
+ {date:"2026-08-01", name:"Asim Terzini",                types:["kna","rucak","ispracaj"], place:"porodicna_kuca"},
+ {date:"2026-07-30", name:"Samilj (Saljija) Kuljići",    types:["svadba","banket"],        place:"prizren"},
+ {date:"2026-07-31", name:"Azmit Kalajdžini",            types:["muzika"],                 place:"dom"},
+ {date:"2026-07-31", name:"Ilhan (Iljijaz) Bangoji",     types:["sunet"],                  place:"porodicna_kuca"},
+ {date:"2026-08-01", name:"Šanija Kuljići",              types:["kna","rucak","tupani"],   place:"porodicna_kuca"},
+ {date:"2026-08-02", name:"Šanija Kuljići",              types:["kna","ispracaj"],         place:"porodicna_kuca"},
+ {date:"2026-08-01", name:"Ilfet (Ibraim) Karadži",      types:["sunet","tupani","rucak"], place:"porodicna_kuca"},
+ {date:"2026-08-01", name:"Nijazija Terzini",            types:["kna","ispracaj"],         place:"porodicna_kuca"},
+ {date:"2026-08-01", name:"Šerifa Durmiši – Atif Aslani",types:["sunet"],                  place:"porodicna_kuca", note:"Prizren"},
+ {date:"2026-08-02", name:"Refkija Durmiši",             types:["svadba"],                 place:"porodicna_kuca"},
+ {date:"2026-08-02", name:"Usenj Karadži",               types:["kna","rucak"],            place:"porodicna_kuca"},
+ {date:"2026-08-05", name:"Usenj Karadži",               types:["kna","ispracaj"],         place:"porodicna_kuca"},
+ {date:"2026-08-03", name:"Mustafa Banovi",              types:["kna","banket"],           place:"prizren"},
+ {date:"2026-08-04", name:"Mustafa Banovi",              types:["kna","ispracaj"],         place:"porodicna_kuca"},
+ {date:"2026-08-04", name:"Ismailj Kuljići",             types:["svadba"],                 place:"porodicna_kuca"},
+ {date:"2026-08-04", name:"Abip Bajšini",                types:["svadba","banket"],        place:"prizren"},
+ {date:"2026-08-05", name:"Ismailj Kuljići",             types:["kna","rucak","muzika"],   place:"gumence"},
+ {date:"2026-08-06", name:"Ismailj Kuljići",             types:["kna","ispracaj"],         place:"porodicna_kuca"},
+ {date:"2026-08-05", name:"Rejhan (Nafidin) Terzini",    types:["svadba"],                 place:"porodicna_kuca"},
+ {date:"2026-08-06", name:"Đuljbijar Kalajdžini",        types:["svadba"],                 place:"porodicna_kuca"},
+ {date:"2026-08-07", name:"Đuljđevat Bangoji",           types:["svadba"],                 place:"porodicna_kuca"},
+ {date:"2026-08-07", name:"Rasmit Durmiši",              types:["kna","rucak"],            place:"porodicna_kuca"},
+ {date:"2026-08-08", name:"Rasmit Durmiši",              types:["kna","ispracaj"],         place:"porodicna_kuca"}
+];
+
+/* ═══════════════════════════════════════════════════════════
+   3) TRANSLATIONS
+   ═══════════════════════════════════════════════════════════ */
+const T = {
+ bs:{loc:"bs-BA", tabE:"Veselja", tabV:"Selo", weather:"Vrijeme", search:"Traži ime…",
+     upcoming:"Predstoji", all:"Sve", past:"Prošlo", allTypes:"Sve vrste",
+     results:n=>n===1?"1 veselje":n+" veselja",
+     none:"Nema veselja za ovaj izbor.", noneHint:"Promijenite pretragu ili filter.",
+     today:"Danas", tomorrow:"Sutra", add:"U kalendar", dayOf:(a,b)=>"Dan "+a+" od "+b,
+     season:"Veselja "+CONFIG.season, foot:"Podaci se unose ručno. Za ispravke javite se organizatoru.",
+     legend:"Vrste veselja", wxCredit:"Vremenski podaci:", themeAuto:"Automatski", themeLight:"Svijetlo", themeDark:"Tamno",
+     types:{sunet:"Sunet",svadba:"Svadba",kna:"Kna",banket:"Banket",muzika:"Muzika",ispracaj:"Ispraćaj",rucak:"Ručak",tupani:"Tupani"},
+     places:{porodicna_kuca:"Porodična kuća",dom:"Dom",prizren:"Prizren",gumence:"Gumence",recane:"Rečane"},
+     desc:{sunet:"Proslava sunećenja dječaka, obično kod kuće ili u sali.",
+           svadba:"Glavni dan svadbe.",
+           kna:"Veče kane prije svadbe, kod mladine kuće.",
+           banket:"Slavlje u sali, najčešće u Prizrenu.",
+           muzika:"Muzičko veče, obično u Domu.",
+           ispracaj:"Ispraćaj mlade iz roditeljske kuće.",
+           rucak:"Zajednički ručak za goste.",
+           tupani:"Tupani i zurle — tradicionalni svirači."}},
+ de:{loc:"de-CH", tabE:"Feste", tabV:"Dorf", weather:"Wetter", search:"Name suchen…",
+     upcoming:"Kommend", all:"Alle", past:"Vergangen", allTypes:"Alle Arten",
+     results:n=>n===1?"1 Fest":n+" Feste",
+     none:"Keine Feste für diese Auswahl.", noneHint:"Suche oder Filter ändern.",
+     today:"Heute", tomorrow:"Morgen", add:"In Kalender", dayOf:(a,b)=>"Tag "+a+" von "+b,
+     season:"Feste "+CONFIG.season, foot:"Daten werden von Hand gepflegt. Korrekturen bitte an den Organisator.",
+     legend:"Arten von Festen", wxCredit:"Wetterdaten:", themeAuto:"Automatisch", themeLight:"Hell", themeDark:"Dunkel",
+     types:{sunet:"Beschneidungsfest",svadba:"Hochzeit",kna:"Henna-Abend",banket:"Bankett",muzika:"Musikabend",ispracaj:"Verabschiedung",rucak:"Mittagessen",tupani:"Trommler"},
+     places:{porodicna_kuca:"Familienhaus",dom:"Gemeindehaus",prizren:"Prizren",gumence:"Gumence",recane:"Rečane"},
+     desc:{sunet:"Fest zur Beschneidung eines Jungen, meist zu Hause oder im Saal.",
+           svadba:"Der Haupttag der Hochzeit.",
+           kna:"Henna-Abend vor der Hochzeit, im Haus der Braut.",
+           banket:"Feier im Saal, meist in Prizren.",
+           muzika:"Musikabend, meist im Gemeindehaus.",
+           ispracaj:"Verabschiedung der Braut aus dem Elternhaus.",
+           rucak:"Gemeinsames Mittagessen für die Gäste.",
+           tupani:"Tupani und Zurla — traditionelle Musikanten."}},
+ en:{loc:"en-GB", tabE:"Celebrations", tabV:"Village", weather:"Weather", search:"Search a name…",
+     upcoming:"Upcoming", all:"All", past:"Past", allTypes:"All types",
+     results:n=>n===1?"1 celebration":n+" celebrations",
+     none:"No celebrations for this selection.", noneHint:"Try another search or filter.",
+     today:"Today", tomorrow:"Tomorrow", add:"Add to calendar", dayOf:(a,b)=>"Day "+a+" of "+b,
+     season:CONFIG.season+" season", foot:"Entries are maintained by hand. Send corrections to the organiser.",
+     legend:"Kinds of celebration", wxCredit:"Weather data:", themeAuto:"Automatic", themeLight:"Light", themeDark:"Dark",
+     types:{sunet:"Circumcision feast",svadba:"Wedding",kna:"Henna night",banket:"Banquet",muzika:"Music night",ispracaj:"Send-off",rucak:"Lunch",tupani:"Drummers"},
+     places:{porodicna_kuca:"Family house",dom:"Village hall",prizren:"Prizren",gumence:"Gumence",recane:"Rečane"},
+     desc:{sunet:"Celebration for a boy's circumcision, usually at home or in a hall.",
+           svadba:"The main wedding day.",
+           kna:"Henna night before the wedding, at the bride's house.",
+           banket:"Reception in a hall, most often in Prizren.",
+           muzika:"Music evening, usually in the village hall.",
+           ispracaj:"Send-off of the bride from her parents' house.",
+           rucak:"Shared lunch for the guests.",
+           tupani:"Tupani and zurla — traditional players."}},
+ fr:{loc:"fr-FR", tabE:"Fêtes", tabV:"Village", weather:"Météo", search:"Rechercher un nom…",
+     upcoming:"À venir", all:"Toutes", past:"Passées", allTypes:"Tous les types",
+     results:n=>n===1?"1 fête":n+" fêtes",
+     none:"Aucune fête pour cette sélection.", noneHint:"Modifiez la recherche ou le filtre.",
+     today:"Aujourd'hui", tomorrow:"Demain", add:"Ajouter au calendrier", dayOf:(a,b)=>"Jour "+a+" sur "+b,
+     season:"Fêtes "+CONFIG.season, foot:"Les données sont saisies à la main. Signalez les corrections à l'organisateur.",
+     legend:"Types de fêtes", wxCredit:"Données météo :", themeAuto:"Automatique", themeLight:"Clair", themeDark:"Sombre",
+     types:{sunet:"Fête de circoncision",svadba:"Mariage",kna:"Soirée du henné",banket:"Banquet",muzika:"Soirée musicale",ispracaj:"Départ de la mariée",rucak:"Déjeuner",tupani:"Tambours"},
+     places:{porodicna_kuca:"Maison familiale",dom:"Salle du village",prizren:"Prizren",gumence:"Gumence",recane:"Rečane"},
+     desc:{sunet:"Fête pour la circoncision d'un garçon, à la maison ou en salle.",
+           svadba:"Le jour principal du mariage.",
+           kna:"Soirée du henné avant le mariage, chez la mariée.",
+           banket:"Réception en salle, le plus souvent à Prizren.",
+           muzika:"Soirée musicale, en général à la salle du village.",
+           ispracaj:"Départ de la mariée de la maison de ses parents.",
+           rucak:"Déjeuner commun pour les invités.",
+           tupani:"Tupani et zurla — musiciens traditionnels."}}
+};
+
+/* ═══════════════════════════════════════════════════════════
+   4) VILLAGE PAGE TEXT — replace the placeholders
+   ═══════════════════════════════════════════════════════════ */
+const INFO = [
+  { title:{bs:"O selu",de:"Über das Dorf",en:"About the village",fr:"À propos du village"},
+    body:{bs:"Manastirica je selo u opštini Prizren, na jugu Kosova, blizu granice sa Sjevernom Makedonijom, u oblasti Sredačke župe. Prema popisu iz 2024. ima oko 1.030 stanovnika. Susjedna sela su Donje Ljubinje (4,5 km istočno), Planjane (5 km sjeveroistočno) i Sredska (6 km sjeveroistočno).",
+          de:"Manastirica ist ein Dorf in der Gemeinde Prizren im Süden des Kosovo, nahe der Grenze zu Nordmazedonien, in der Region Sredačka Župa. Bei der Zählung 2024 hatte es rund 1'030 Einwohner. Nachbardörfer sind Donje Ljubinje (4,5 km östlich), Planjane (5 km nordöstlich) und Sredska (6 km nordöstlich).",
+          en:"Manastirica is a village in the Prizren municipality in southern Kosovo, close to the North Macedonian border, in the Sredačka Župa region. The 2024 census counted around 1,030 inhabitants. Neighbouring villages are Donje Ljubinje (4.5 km east), Planjane (5 km north-east) and Sredska (6 km north-east).",
+          fr:"Manastirica est un village de la municipalité de Prizren, dans le sud du Kosovo, près de la frontière avec la Macédoine du Nord, dans la région de Sredačka Župa. Le recensement de 2024 comptait environ 1 030 habitants. Villages voisins : Donje Ljubinje (4,5 km à l'est), Planjane (5 km au nord-est) et Sredska (6 km au nord-est)."} },
+  { title:{bs:"Historija",de:"Geschichte",en:"History",fr:"Histoire"},
+    body:{bs:"Prema predanju, selo su početkom 14. vijeka naselili graditelji koji su radili na manastiru Visoki Dečani. Kralj Stefan Dečanski im je, u znak zahvalnosti za njihov rad, poklonio selo. [Dopunite lokalnim predanjem, podacima o džamiji, školi i porodicama.]",
+          de:"Der Überlieferung nach wurde das Dorf im frühen 14. Jahrhundert von Bauleuten besiedelt, die am Kloster Visoki Dečani mitgearbeitet hatten. König Stefan Dečanski schenkte ihnen das Dorf als Dank für ihre Arbeit. [Bitte mit lokaler Überlieferung, Moschee, Schule und Familien ergänzen.]",
+          en:"By tradition the village was settled in the early 1300s by construction workers who had worked on the Visoki Dečani monastery; King Stefan Dečanski gave them the village in gratitude for that work. [Add local tradition, the mosque, the school and the families.]",
+          fr:"Selon la tradition, le village fut peuplé au début du XIVe siècle par des ouvriers ayant travaillé au monastère de Visoki Dečani ; le roi Stefan Dečanski leur offrit le village en remerciement. [À compléter : tradition locale, mosquée, école, familles.]"} },
+  { title:{bs:"Dolazak",de:"Anreise",en:"Getting there",fr:"Accès"},
+    body:{bs:"[Put od Prizrena, autobus, parking, najbliži aerodrom.]",
+          de:"[Weg ab Prizren, Bus, Parkplatz, nächster Flughafen.]",
+          en:"[Road from Prizren, bus, parking, nearest airport.]",
+          fr:"[Route depuis Prizren, bus, parking, aéroport le plus proche.]"}, todo:true },
+  { title:{bs:"Kontakt",de:"Kontakt",en:"Contact",fr:"Contact"},
+    body:{bs:"[Ime organizatora, telefon, e-mail — za prijavu veselja.]",
+          de:"[Name des Organisators, Telefon, E-Mail — für Anmeldungen.]",
+          en:"[Organiser's name, phone, e-mail — to register a celebration.]",
+          fr:"[Nom de l'organisateur, téléphone, e-mail — pour annoncer une fête.]"}, todo:true }
+];
+
+/* ═══════════════════════════════════════════════════════════
+   5) SPRINGS
+   Parameterised the way Apple does it — damping ratio + response
+   (seconds), not mass/stiffness. Every spring starts from the
+   current on-screen value and carries velocity, so motion can be
+   grabbed and redirected mid-flight without a jump.
+   ═══════════════════════════════════════════════════════════ */
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
+function spring({from, to, velocity=0, damping=1, response=.4, onUpdate, onRest}){
+  if(REDUCED.matches){ onUpdate(to); onRest && onRest(); return {cancel(){}, x:to, v:0}; }
+  let x = from, v = velocity, raf = 0, last = 0, dead = false;
+  const w = 2*Math.PI/response;
+  function step(now){
+    if(dead) return;
+    const dt = last ? Math.min((now-last)/1000, .064) : 1/60; last = now;
+    const n = Math.max(1, Math.ceil(dt*240)), h = dt/n;   // sub-steps keep it stable at any frame rate
+    for(let i=0;i<n;i++){
+      const a = -w*w*(x-to) - 2*damping*w*v;
+      v += a*h; x += v*h;
+    }
+    if(Math.abs(x-to) < .08 && Math.abs(v) < .5){ x = to; v = 0; onUpdate(x); dead = true; onRest && onRest(); return; }
+    onUpdate(x); raf = requestAnimationFrame(step);
+  }
+  raf = requestAnimationFrame(step);
+  return { cancel(){ dead = true; cancelAnimationFrame(raf); }, get x(){ return x }, get v(){ return v } };
+}
+const project    = (v, rate=.998) => (v/1000) * rate / (1-rate);        // where a flick is going
+const rubberband = (over, dim, c=.55) => (over*dim*c)/(dim + c*Math.abs(over));  // soft edge, not a wall
+
+/* ═══════════════════════════════════════════════════════════
+   6) APP
+   ═══════════════════════════════════════════════════════════ */
+const $  = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const state = { lang:"bs", theme:"auto", view:"events", time:"upcoming", type:"", q:"", city:0, fs:17, events:EVENTS.slice() };
+const today = (()=>{ const d=new Date(); d.setHours(0,0,0,0); return d; })();
+const t = () => T[state.lang];
+const parseDate = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+const typeLabel  = k => t().types[k]  || k;
+const placeLabel = p => t().places[p] || p;
+const dtf = o => new Intl.DateTimeFormat(t().loc, o);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* the photo only replaces the painted fallback once it has actually decoded,
+   so a missing or slow file never leaves an empty grey screen */
+(function initPhoto(){
+  if(!CONFIG.photo) return;
+  const img = new Image();
+  img.onload = () => {
+    document.documentElement.style.setProperty("--village-photo", `url("${CONFIG.photo}")`);
+    $("#backdropImg").classList.remove("painted");
+  };
+  img.src = CONFIG.photo;
+})();
+
+/* Preferences persist once the page is served from a real origin
+   (GitHub Pages). Wrapped, because storage throws in sandboxed previews —
+   there it simply falls back to detecting the language every time. */
+const store = {
+  get(k){ try{ return localStorage.getItem("village:"+k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem("village:"+k, v); }catch(e){} }
+};
+
+(function initPrefs(){
+  const th = store.get("theme");
+  if(th && ["auto","light","dark"].includes(th)){ state.theme = th; document.documentElement.dataset.theme = th; }
+  const fs = parseInt(store.get("fs"), 10);
+  if(fs >= 15 && fs <= 23){ state.fs = fs; document.documentElement.style.setProperty("--fs", fs); }
+})();
+
+(function initLang(){
+  const saved = store.get("lang");
+  if(saved && T[saved]){ state.lang = saved; return; }
+  const p = new URLSearchParams(location.search).get("lang");
+  const n = (navigator.language || "bs").toLowerCase();
+  state.lang = (p && T[p]) ? p
+    : n.startsWith("de") ? "de" : n.startsWith("fr") ? "fr"
+    : (n.startsWith("bs") || n.startsWith("hr") || n.startsWith("sr")) ? "bs" : "en";
+})();
+
+fetch("events.json").then(r => r.ok ? r.json() : null).then(d => {
+  if(Array.isArray(d) && d.length){ state.events = d; renderList(); }
+}).catch(()=>{});
+
+/* ---------- segmented control: spring-driven thumb ---------- */
+const thumbState = new WeakMap();
+function moveThumb(seg, animated = true){
+  const thumb = seg.querySelector(".thumb");
+  const active = seg.querySelector('[aria-selected="true"],[aria-pressed="true"]');
+  if(!thumb || !active || !active.offsetWidth) return;
+  const to = active.offsetLeft, w = active.offsetWidth;
+  const prev = thumbState.get(seg);
+  if(prev && prev.anim) prev.anim.cancel();
+  const from = prev ? prev.x : to;
+  thumb.style.width = w + "px";
+  const put = v => { thumb.style.transform = `translate3d(${v}px,0,0)`; const s = thumbState.get(seg) || {}; s.x = v; thumbState.set(seg, s); };
+  if(!animated || from === to){ put(to); return; }
+  const anim = spring({ from, to, damping:1, response:.35, onUpdate:put });  // no bounce: nothing was thrown
+  thumbState.set(seg, { x:from, anim });
+}
+
+/* ---------- weather ---------- */
+const WX = {0:"☀️",1:"🌤️",2:"⛅",3:"☁️",45:"🌫️",48:"🌫️",51:"🌦️",53:"🌦️",55:"🌦️",56:"🌧️",57:"🌧️",
+ 61:"🌧️",63:"🌧️",65:"🌧️",66:"🌧️",67:"🌧️",71:"🌨️",73:"🌨️",75:"🌨️",77:"🌨️",
+ 80:"🌦️",81:"🌧️",82:"🌧️",85:"🌨️",86:"🌨️",95:"⛈️",96:"⛈️",99:"⛈️"};
+let wxData = null;
+const cityName = c => c.key === "village" ? CONFIG.village.name : c.label;
+
+function renderWeather(){
+  $("#wxTrack").innerHTML = CONFIG.cities.map((c,i) => {
+    const d = wxData && wxData[i];
+    if(!d) return `<div class="wx-slide"><div class="wx-city">${esc(cityName(c))}</div>
+      <div class="wx-now"><div class="t-meta">…</div></div></div>`;
+    const days = d.daily.time.slice(1,4).map((iso,k) =>
+      `<div class="wx-day">${dtf({weekday:"short"}).format(parseDate(iso))}
+        <i>${WX[d.daily.weather_code[k+1]] || "🌡️"}</i>
+        <b>${Math.round(d.daily.temperature_2m_max[k+1])}°</b> ${Math.round(d.daily.temperature_2m_min[k+1])}°</div>`).join("");
+    return `<div class="wx-slide">
+      <div class="wx-city">${esc(cityName(c))}</div>
+      <div class="wx-now"><div class="wx-glyph">${WX[d.current.weather_code] || "🌡️"}</div>
+        <div><div class="wx-temp">${Math.round(d.current.temperature_2m)}°</div>
+          <div class="t-meta">${Math.round(d.daily.temperature_2m_max[0])}° / ${Math.round(d.daily.temperature_2m_min[0])}°</div>
+        </div></div>
+      <div class="wx-days">${days}</div></div>`;
+  }).join("");
+  paintDots();
+  setCarousel(-state.city * pageW());
+}
+function paintDots(){
+  $("#wxDots").innerHTML = CONFIG.cities.map((_,i) => `<span class="dot ${i===state.city?"on":""}"></span>`).join("");
+}
+async function loadWeather(){
+  try{
+    const lat = CONFIG.cities.map(c=>c.lat).join(","), lon = CONFIG.cities.map(c=>c.lon).join(",");
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
+      + `&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min`
+      + `&timezone=auto&forecast_days=4`);
+    if(!r.ok) throw 0;
+    const d = await r.json();
+    wxData = Array.isArray(d) ? d : [d];
+    renderWeather();
+  }catch(e){ /* the page is fully usable without weather */ }
+}
+
+/* ---- carousel: 1:1 tracking, rubber-band edges, momentum handoff ---- */
+const track = $("#wxTrack"), viewport = $("#wxView");
+let carX = 0, carSpring = null, drag = null;
+const pageW = () => viewport.clientWidth || 1;
+const lastIndex = () => CONFIG.cities.length - 1;
+function setCarousel(x){ carX = x; track.style.transform = `translate3d(${x}px,0,0)`; }
+
+track.addEventListener("pointerdown", e => {
+  if(e.pointerType === "mouse" && e.button !== 0) return;
+  if(carSpring) carSpring.cancel();                        // grab it mid-flight, no waiting
+  drag = { id:e.pointerId, x0:e.clientX, y0:e.clientY, start:carX, axis:null, hist:[[e.clientX, performance.now()]] };
+});
+track.addEventListener("pointermove", e => {
+  if(!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  if(!drag.axis){
+    if(Math.abs(dx) < 10 && Math.abs(dy) < 10) return;      // ~10px hysteresis before committing
+    if(Math.abs(dx) <= Math.abs(dy)){ drag = null; return; }// vertical intent — hand it back to the page
+    drag.axis = "x"; track.setPointerCapture(drag.id);
+  }
+  drag.hist.push([e.clientX, performance.now()]);
+  if(drag.hist.length > 6) drag.hist.shift();
+  let x = drag.start + dx;
+  const min = -lastIndex()*pageW();
+  if(x > 0)   x = rubberband(x, pageW());
+  if(x < min) x = min + rubberband(x-min, pageW());
+  setCarousel(x);
+  e.preventDefault();
+});
+function endDrag(e){
+  if(!drag || (e && e.pointerId !== drag.id)) return;
+  const wasX = drag.axis === "x", h = drag.hist;
+  let v = 0;
+  if(h.length > 1){
+    const [x1,t1] = h[0], [x2,t2] = h[h.length-1];
+    if(t2 > t1) v = (x2-x1)/(t2-t1)*1000;                  // px/s at the moment of release
+  }
+  drag = null;
+  if(!wasX) return;
+  let idx = Math.round(-(carX + project(v)) / pageW());     // snap to where the flick was heading
+  idx = Math.max(0, Math.min(lastIndex(), idx));
+  state.city = idx; paintDots();
+  carSpring = spring({ from:carX, to:-idx*pageW(), velocity:v, damping:.82, response:.35, onUpdate:setCarousel });
+}
+track.addEventListener("pointerup", endDrag);
+track.addEventListener("pointercancel", endDrag);
+$("#wxDots").addEventListener("click", e => {
+  const i = $$("#wxDots .dot").indexOf(e.target); if(i < 0) return;
+  state.city = i; paintDots();
+  if(carSpring) carSpring.cancel();
+  carSpring = spring({ from:carX, to:-i*pageW(), damping:1, response:.4, onUpdate:setCarousel });
+});
+
+/* ---------- list ---------- */
+function threads(){
+  const m = {};
+  state.events.forEach(e => { (m[e.name] = m[e.name] || []).push(e); });
+  Object.values(m).forEach(a => a.sort((x,y) => x.date.localeCompare(y.date)));
+  return m;
+}
+function filtered(){
+  const map = threads();
+  let out = state.events.map(e => {
+    const th = map[e.name];
+    return Object.assign({}, e, { _n: th.indexOf(e)+1, _of: th.length, _d: parseDate(e.date) });
+  });
+  if(state.time === "upcoming") out = out.filter(e => e._d >= today);
+  if(state.time === "past")     out = out.filter(e => e._d <  today);
+  if(state.type)                out = out.filter(e => e.types.includes(state.type));
+  if(state.q){ const q = state.q.toLowerCase(); out = out.filter(e => e.name.toLowerCase().includes(q)); }
+  return out.sort((a,b) => state.time === "past" ? b._d - a._d : a._d - b._d);
+}
+const relLabel = d => { const n = Math.round((d - today)/864e5); return n === 0 ? t().today : n === 1 ? t().tomorrow : ""; };
+
+function renderList(){
+  const items = filtered(), list = $("#list");
+  $("#count").textContent = t().results(items.length);
+  if(!items.length){
+    list.innerHTML = `<div class="panel empty"><b>${t().none}</b>${t().noneHint}</div>`;
+    return;
+  }
+  const groups = [];
+  items.forEach(e => {
+    const g = groups[groups.length-1];
+    if(g && g.date === e.date) g.items.push(e); else groups.push({ date:e.date, items:[e] });
+  });
+  list.innerHTML = groups.map(g => {
+    const d = parseDate(g.date), rel = relLabel(d), past = d < today;
+    return `<section class="day"><div class="day-h">
+        <b>${dtf({weekday:"long", day:"numeric", month:"long"}).format(d)}</b>
+        <span>${d.getFullYear()}</span>${rel ? `<em>${rel}</em>` : ""}
+      </div><div class="grid">${g.items.map(e => card(e, past)).join("")}</div></section>`;
+  }).join("");
+}
+function card(e, past){
+  const tags = e.types.map(k => `<span class="tag ${k}">${typeLabel(k)}</span>`).join("");
+  const thread = e._of > 1
+    ? `<span class="thread"><span class="pips">${Array.from({length:e._of},(_,i)=>`<span class="pip ${i<e._n?"on":""}"></span>`).join("")}</span>${t().dayOf(e._n, e._of)}</span>`
+    : "";
+  return `<article class="card${past?" past":""}">
+      <h3 class="t-name">${esc(e.name)}</h3>
+      <div class="t-meta">${esc(placeLabel(e.place))}${e.time?" · "+esc(e.time):""}${e.note?" · "+esc(e.note):""}</div>
+      <div class="tags">${tags}</div>
+      <div class="foot-row">${thread}
+        <button type="button" class="ics" data-ics="${esc(e.date+"|"+e.name)}">${t().add}</button>
+      </div></article>`;
+}
+
+/* ---------- .ics ---------- */
+function downloadIcs(key){
+  const [date, name] = key.split("|");
+  const e = state.events.find(x => x.date === date && x.name === name); if(!e) return;
+  const d  = date.replace(/-/g,"");
+  const nx = new Date(parseDate(date).getTime() + 864e5);
+  const end = nx.getFullYear() + String(nx.getMonth()+1).padStart(2,"0") + String(nx.getDate()).padStart(2,"0");
+  const q = s => String(s).replace(/([,;\\])/g, "\\$1");
+  const ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//village//events//EN","BEGIN:VEVENT",
+    "UID:"+d+"-"+encodeURIComponent(name)+"@village","DTSTAMP:"+d+"T000000Z",
+    "DTSTART;VALUE=DATE:"+d,"DTEND;VALUE=DATE:"+end,
+    "SUMMARY:"+q(name+" — "+e.types.map(typeLabel).join(", ")),
+    "LOCATION:"+q(placeLabel(e.place)),"END:VEVENT","END:VCALENDAR"].join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([ics], {type:"text/calendar"}));
+  a.download = name.replace(/[^\w]+/g,"_") + "_" + date + ".ics";
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+/* ---------- village ---------- */
+function renderVillage(){
+  const L = state.lang;
+  const legend = Object.keys(t().types).map(k =>
+    `<div><span class="tag ${k}">${typeLabel(k)}</span><p>${t().desc[k]}</p></div>`).join("");
+  $("#viewVillage").innerHTML =
+    `<div class="panel hero">${CONFIG.photo?'<div class="hero-photo"></div>':""}<h1 class="t-display">${esc(CONFIG.village.name)}</h1><p class="t-meta">${t().season}</p></div>`
+    + INFO.map(s => `<div class="panel sect"><h2 class="t-label">${s.title[L]}</h2><p class="${s.todo?"todo":""}">${s.body[L]}</p></div>`).join("")
+    + `<div class="panel sect"><h2 class="t-label">${t().legend}</h2><div class="legend">${legend}</div></div>`;
+}
+
+/* ---------- views: enter and leave along the same path ---------- */
+let viewAnim = null;
+function setView(next){
+  if(next === state.view) return;
+  const dir  = next === "village" ? 1 : -1;      // Village sits to the right of Celebrations
+  const from = state.view === "events" ? $("#viewEvents") : $("#viewVillage");
+  const to   = next === "events" ? $("#viewEvents") : $("#viewVillage");
+  state.view = next;
+  $$("[data-view]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.view === next)));
+  moveThumb($("#tabsTop"));
+  if(viewAnim) viewAnim.cancel();
+  from.hidden = true; to.hidden = false;
+  if(!REDUCED.matches){
+    const d0 = 26 * dir;
+    viewAnim = spring({ from:d0, to:0, damping:1, response:.4,
+      onUpdate(v){ to.style.transform = `translate3d(${v}px,0,0)`; to.style.opacity = String(1 - Math.abs(v/d0)*.85); },
+      onRest(){ to.style.transform = ""; to.style.opacity = ""; } });
+  }
+  scrollTo({ top:0, behavior: REDUCED.matches ? "auto" : "smooth" });
+  if(next === "events") requestAnimationFrame(() => setCarousel(-state.city * pageW()));
+}
+
+/* ---------- chrome ---------- */
+function renderChrome(){
+  document.documentElement.lang = state.lang;
+  $("#brandName").textContent = CONFIG.village.name;
+  $("#brandSub").textContent  = t().season;
+  $("#wxTitle").textContent   = t().weather;
+  $("#q").placeholder         = t().search;
+  $("#foot").textContent      = t().foot;
+  $("#attr").innerHTML        = `${t().wxCredit} <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>`;
+  document.title = CONFIG.village.name + " — " + t().tabE;
+  $$("#tabsTop [data-view]").forEach(b => b.textContent = b.dataset.view === "events" ? t().tabE : t().tabV);
+  $$(".tabbar [data-l]").forEach(s => s.textContent = t()[s.dataset.l]);
+  $("#segTime").innerHTML = `<div class="thumb"></div>` + ["upcoming","all","past"].map(k =>
+    `<button type="button" data-time="${k}" aria-pressed="${state.time === k}">${t()[k]}</button>`).join("");
+  $("#type").innerHTML = `<option value="">${t().allTypes}</option>` +
+    Object.keys(t().types).map(k => `<option value="${k}"${state.type===k?" selected":""}>${typeLabel(k)}</option>`).join("");
+  $("#theme").textContent = state.theme === "dark" ? "☾" : state.theme === "light" ? "☀" : "◐";
+  $("#theme").setAttribute("aria-label", t()["theme" + state.theme[0].toUpperCase() + state.theme.slice(1)]);
+  requestAnimationFrame(() => { moveThumb($("#segTime"), false); moveThumb($("#tabsTop"), false); });
+}
+function render(){ renderChrome(); renderVillage(); renderList(); }
+
+/* ---------- wiring ---------- */
+$("#lang").addEventListener("change", e => { state.lang = e.target.value; store.set("lang", state.lang); render(); renderWeather(); });
+$("#q").addEventListener("input",     e => { state.q = e.target.value; renderList(); });
+$("#type").addEventListener("change", e => { state.type = e.target.value; renderList(); });
+$("#segTime").addEventListener("click", e => {
+  const b = e.target.closest("[data-time]"); if(!b) return;
+  state.time = b.dataset.time;
+  $$("#segTime [data-time]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  moveThumb($("#segTime"));
+  renderList();
+});
+$("#list").addEventListener("click", e => {
+  const b = e.target.closest("[data-ics]"); if(b) downloadIcs(b.dataset.ics);
+});
+$$("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
+$("#theme").addEventListener("click", () => {
+  state.theme = state.theme === "auto" ? "light" : state.theme === "light" ? "dark" : "auto";
+  document.documentElement.dataset.theme = state.theme;
+  store.set("theme", state.theme);
+  renderChrome();
+});
+$("#fsUp").addEventListener("click",   () => setFs(+1));
+$("#fsDown").addEventListener("click", () => setFs(-1));
+function setFs(step){
+  state.fs = Math.min(23, Math.max(15, state.fs + step*2));
+  document.documentElement.style.setProperty("--fs", state.fs);
+  store.set("fs", state.fs);
+  requestAnimationFrame(() => { moveThumb($("#segTime"), false); moveThumb($("#tabsTop"), false); setCarousel(-state.city * pageW()); });
+}
+
+/* scroll edge effect — only where content passes under the chrome */
+let ticking = false;
+addEventListener("scroll", () => {
+  if(ticking) return; ticking = true;
+  requestAnimationFrame(() => { $("#chrome").classList.toggle("scrolled", scrollY > 4); ticking = false; });
+}, { passive:true });
+
+addEventListener("resize", () => {
+  moveThumb($("#segTime"), false); moveThumb($("#tabsTop"), false);
+  if(carSpring) carSpring.cancel();
+  setCarousel(-state.city * pageW());
+});
+
+/* ---------- start ---------- */
+$("#lang").value = state.lang;
+if(!state.events.some(e => parseDate(e.date) >= today)) state.time = "all";
+render();
+renderWeather();
+loadWeather();
+</script>
+</body>
+</html>
